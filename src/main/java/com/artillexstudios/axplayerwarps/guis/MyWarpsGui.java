@@ -5,8 +5,6 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.AsyncUtils;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.StringUtils;
@@ -18,6 +16,8 @@ import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.category.Category;
 import com.artillexstudios.axplayerwarps.input.InputManager;
 import com.artillexstudios.axplayerwarps.sorting.WarpComparator;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
+import com.artillexstudios.axplayerwarps.utils.WarpHeadUtils;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.warps.Warp;
@@ -25,7 +25,7 @@ import com.artillexstudios.axplayerwarps.warps.WarpManager;
 import com.artillexstudios.axguiframework.libs.gui.guis.Gui;
 import com.artillexstudios.axguiframework.libs.gui.guis.PaginatedGui;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -34,6 +34,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -154,90 +155,71 @@ public class MyWarpsGui extends GuiFrame {
 
     public CompletableFuture<Void> loadWarps() {
         CompletableFuture<Void> future = new CompletableFuture<>();
+        boolean scheduled = FoliaScheduler.run(player, () -> {
+            Location playerLocation = player.getLocation().clone();
+            var sorting = user.getSorting();
+            Category selectedCategory = category;
+            String selectedSearch = search == null ? null : search.toLowerCase(Locale.ROOT);
+            var playerId = player.getUniqueId();
 
-        AsyncUtils.submit(() -> {
-            var filtered = WarpManager.getWarps()
-                    .stream()
-                    .filter(warp -> warp.getOwner().equals(player.getUniqueId()))
-                    .sorted(new WarpComparator(user.getSorting(), player))
-                    .toList();
+            AsyncUtils.submit(() -> {
+                List<Warp> filtered = WarpManager.getWarps().stream()
+                        .filter(warp -> warp.getOwner().equals(playerId))
+                        .filter(warp -> selectedCategory == null || Objects.equals(warp.getCategory(), selectedCategory))
+                        .filter(warp -> selectedSearch == null
+                                || warp.getName().toLowerCase(Locale.ROOT).contains(selectedSearch)
+                                || warp.getOwnerName().toLowerCase(Locale.ROOT).contains(selectedSearch))
+                        .sorted(new WarpComparator(sorting, playerLocation))
+                        .toList();
 
-            AxGuiItem[] axGuiItems = new AxGuiItem[filtered.size()];
-            List<CompletableFuture<?>> futures = new ArrayList<>();
-            int i = 0;
-            for (Warp warp : filtered) {
-
-                // category
-                if (category != null && !Objects.equals(warp.getCategory(), category)) continue;
-
-                // search
-                if (search != null && (!warp.getName().toLowerCase().contains(search) && !warp.getOwnerName().toLowerCase().contains(search))) continue;
-
-                CompletableFuture<Void> completableFuture = new CompletableFuture<>();
-                futures.add(completableFuture);
-
-                int i2 = i;
-                AsyncUtils.submit(() -> {
-                    Material icon = warp.getIcon();
-                    ItemBuilder builder = ItemBuilder.create(new ItemStack(icon));
-                    builder.setName(parseText(GUI.getString("warp.name"), warp));
-
-                    String[] description = warp.getDescription().split("\n", CONFIG.getInt("warp-description.max-lines", 3));
-
-                    List<String> lore = new ArrayList<>();
-                    List<String> lore2 = new ArrayList<>(GUI.getStringList("warp.lore"));
-                    for (int j = 0; j < lore2.size(); j++) {
-                        String line = lore2.get(j);
-                        if (!line.contains("%description%")) {
-                            lore.add(line);
-                            continue;
-                        }
-                        for (int k = description.length - 1; k >= 0; k--) {
-                            lore.add(j, line.replace("%description%", description[k]));
-                        }
+                FoliaScheduler.run(player, () -> {
+                    gui.clearPageItems();
+                    for (Warp warp : filtered) {
+                        gui.addItem(createWarpItem(warp));
                     }
-                    builder.setLore(parseText(lore, warp));
-                    if (icon == Material.PLAYER_HEAD) {
-                        Player pl = Bukkit.getPlayer(warp.getOwner());
-                        if (pl != null) {
-                            ServerPlayerWrapper wrapper = ServerPlayerWrapper.wrap(pl);
-                            var textures = wrapper.textures();
-                            if (textures.texture() != null) builder.setTextureValue(textures.texture());
-                        }
-                    }
-
-                    AxGuiItem axGuiItem = new AxGuiItem(builder.get(), event -> {
-                        if (event.isLeftClick()) {
-                            warp.teleportPlayer(player);
-                        } else {
-                            if (!player.hasPermission("axplayerwarps.edit")) {
-                                MESSAGEUTILS.sendLang(player, "errors.no-permission");
-                                return;
-                            }
-                            new EditWarpGui(player, warp).open();
-                        }
-                    });
-
-                    axGuiItems[i2] = axGuiItem;
-                    completableFuture.complete(null);
-                });
-                i++;
-            }
-
-            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).thenRun(() -> {
-                gui.clearPageItems();
-                for (AxGuiItem axGuiItem : axGuiItems) {
-                    if (axGuiItem == null) continue;
-                    gui.addItem(axGuiItem);
-                }
-
-                Scheduler.get().run(scheduledTask -> {
                     updateTitle();
                     future.complete(null);
                 });
             });
         });
+        if (!scheduled) {
+            future.cancel(false);
+        }
 
         return future;
+    }
+
+    private AxGuiItem createWarpItem(Warp warp) {
+        Material icon = warp.getIcon();
+        ItemBuilder builder = ItemBuilder.create(new ItemStack(icon));
+        builder.setName(parseText(GUI.getString("warp.name"), warp));
+
+        String[] description = warp.getDescription().split("\n", CONFIG.getInt("warp-description.max-lines", 3));
+        List<String> lore = new ArrayList<>();
+        List<String> configuredLore = new ArrayList<>(GUI.getStringList("warp.lore"));
+        for (int i = 0; i < configuredLore.size(); i++) {
+            String line = configuredLore.get(i);
+            if (!line.contains("%description%")) {
+                lore.add(line);
+                continue;
+            }
+            for (int j = description.length - 1; j >= 0; j--) {
+                lore.add(i, line.replace("%description%", description[j]));
+            }
+        }
+        builder.setLore(parseText(lore, warp));
+
+        ItemStack item = WarpHeadUtils.applyOwnerProfile(builder.get(), warp);
+        return new AxGuiItem(item, event -> {
+            if (event.isLeftClick()) {
+                warp.teleportPlayer(player);
+                return;
+            }
+            if (!player.hasPermission("axplayerwarps.edit")) {
+                MESSAGEUTILS.sendLang(player, "errors.no-permission");
+                return;
+            }
+            new EditWarpGui(player, warp).open();
+        });
     }
 }

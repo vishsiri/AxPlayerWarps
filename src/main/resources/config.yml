@@ -12,6 +12,11 @@ database:
   database: admin
   username: admin
   password: 'admin'
+  migration:
+    h2-to-mysql:
+      # One-time migration. Set database.type to mysql and this to true, then fully restart.
+      # The MySQL destination must be empty. The H2 file is backed up and never deleted.
+      enabled: false
   pool:
     maximum-pool-size: 10
     minimum-idle: 10
@@ -114,6 +119,32 @@ default-gui: "categories"
 # - "say %player% teleported to the %name% player warp!"
 # make sure to remove the [] to enable this feature
 teleport-commands: []
+
+# broadcast when a player successfully teleports to a player warp
+teleport-announcement:
+  enabled: true
+  # should the warp owner trigger the announcement when teleporting to their own warp?
+  include-owner: false
+  # if true, only warps marked as warning zones will be announced
+  only-warning-zone: true
+
+dialogs:
+  # enables native Paper dialogs powered by UniDialog when the server supports them
+  # if unavailable, the plugin falls back to the old chat/anvil/sign inputs and chat confirms
+  enabled: true
+  teleport-confirm:
+    # show native Confirm/Cancel dialogs before entering paid or warning-zone warps
+    enabled: true
+
+warning-zone:
+  # maximum length of the reason owners can write in the warning zone setting
+  max-reason-length: 60
+  auto-detect-pvp:
+    # if the warp destination world has PvP enabled, players will be warned automatically
+    enabled: true
+    # if WorldGuard is installed, region pvp flags are checked first:
+    # pvp allow = warning, pvp deny = no pvp warning, unset = fall back to world PvP
+    worldguard: true
 
 # to disable categories you can set this to []
 # also make sure to remove the category selector from the gui
@@ -218,4 +249,4 @@ update-notifier:
 debug: false
 
 # do not change this
-version: 8
+version: 15

@@ -4,7 +4,7 @@ import com.artillexstudios.axapi.placeholders.PlaceholderArgumentResolver;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class WarpResolver implements PlaceholderArgumentResolver<Warp> {
 

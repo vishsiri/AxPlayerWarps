@@ -12,8 +12,15 @@
 chat-cancel-words:
   - "cancel"
 
+dialog-input:
+  enabled: true
+
 rate:
   type: "anvil"
+  dialog:
+    title: "&0Rate Warp"
+    label: "Rating (1-5)"
+    max-length: 1
   # keep the first line empty when using sign
   sign:
     - ""
@@ -34,6 +41,10 @@ rate:
 
 search:
   type: "chat"
+  dialog:
+    title: "&0Search Warps"
+    label: "Search by warp or owner name"
+    max-length: 32
   # keep the first line empty when using sign
   sign:
     - ""
@@ -53,6 +64,10 @@ search:
 
 rename:
   type: "anvil"
+  dialog:
+    title: "&0Rename Warp"
+    label: "New warp name"
+    max-length: 32
   # keep the first line empty when using sign
   sign:
     - ""
@@ -72,6 +87,10 @@ rename:
 
 price:
   type: "anvil"
+  dialog:
+    title: "&0Teleport Price"
+    label: "New price"
+    max-length: 12
   # keep the first line empty when using sign
   sign:
     - ""
@@ -91,6 +110,10 @@ price:
 
 add-line:
   type: "chat"
+  dialog:
+    title: "&0Add Description Line"
+    label: "Description line"
+    max-length: 64
   # keep the first line empty when using sign
   sign:
     - ""
@@ -110,6 +133,10 @@ add-line:
 
 add-player:
   type: "anvil"
+  dialog:
+    title: "&0Add Player"
+    label: "Player name"
+    max-length: 16
   # keep the first line empty when using sign
   sign:
     - ""
@@ -129,6 +156,10 @@ add-player:
 
 transfer:
   type: "anvil"
+  dialog:
+    title: "&0Transfer Ownership"
+    label: "New owner's player name"
+    max-length: 16
   # keep the first line empty when using sign
   sign:
     - ""
@@ -146,5 +177,27 @@ transfer:
   chat:
     - "&#33EEBBWrite the name of the player in the chat: &#DDDDDD(write &#33EEBBcancel &#DDDDDDto stop)"
 
+warning-reason:
+  type: "anvil"
+  dialog:
+    title: "&0Warning Reason"
+    label: "Why is this warp dangerous?"
+    max-length: 60
+  sign:
+    - ""
+    - "-----------"
+    - "Warning reason"
+    - "first line"
+  anvil:
+    title: "&0Warning Reason"
+    item:
+      material: REDSTONE_TORCH
+      glow: true
+      name: "&fREASON HERE"
+      lore:
+        - "&#FFDD88Example: PvP area, trap, boss zone"
+  chat:
+    - "&#FFDD88Write the warning reason in the chat: &#DDDDDD(write &#FFDD88cancel &#DDDDDDto stop)"
+
 # do not change this
-version: 1
+version: 3

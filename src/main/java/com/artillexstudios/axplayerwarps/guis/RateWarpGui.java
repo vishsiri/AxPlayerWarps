@@ -5,13 +5,13 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.NumberUtils;
 import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axguiframework.GuiFrame;
 import com.artillexstudios.axguiframework.actions.GuiActions;
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.input.InputManager;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.warps.Warp;
@@ -66,12 +66,13 @@ public class RateWarpGui extends GuiFrame {
             AxPlayerWarps.getThreadedQueue().submit(() -> {
                 if (isFavorite) {
                     AxPlayerWarps.getDatabase().removeFromFavorites(player, warp);
-                    MESSAGEUTILS.sendLang(player, "favorite.remove", Map.of("%warp%", warp.getName()));
                 } else {
                     AxPlayerWarps.getDatabase().addToFavorites(player, warp);
-                    MESSAGEUTILS.sendLang(player, "favorite.add", Map.of("%warp%", warp.getName()));
                 }
-                Scheduler.get().run(() -> open());
+                FoliaScheduler.run(player, () -> {
+                    MESSAGEUTILS.sendLang(player, isFavorite ? "favorite.remove" : "favorite.add", Map.of("%warp%", warp.getName()));
+                    open();
+                });
             });
         }, slotOverrides);
 
@@ -85,8 +86,10 @@ public class RateWarpGui extends GuiFrame {
             if (event.isRightClick()) {
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     AxPlayerWarps.getDatabase().removeRating(player, warp);
-                    MESSAGEUTILS.sendLang(player, "rate.remove");
-                    Scheduler.get().run(() -> open());
+                    FoliaScheduler.run(player, () -> {
+                        MESSAGEUTILS.sendLang(player, "rate.remove");
+                        open();
+                    });
                 });
             }
             if (event.isLeftClick()) {
@@ -97,10 +100,14 @@ public class RateWarpGui extends GuiFrame {
                         int i = Math.clamp(Integer.parseInt(result), 1, 5);
                         AxPlayerWarps.getThreadedQueue().submit(() -> {
                             AxPlayerWarps.getDatabase().setRating(player, warp, i);
-                            MESSAGEUTILS.sendLang(player, "rate.add", Map.of("%rating%", "" + i));
+                            FoliaScheduler.run(player, () -> {
+                                MESSAGEUTILS.sendLang(player, "rate.add", Map.of("%rating%", "" + i));
+                                open();
+                            });
                         });
+                        return;
                     }
-                    Scheduler.get().run(() -> open());
+                    open();
                 });
             }
         });

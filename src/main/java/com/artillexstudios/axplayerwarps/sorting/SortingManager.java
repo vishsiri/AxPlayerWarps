@@ -11,12 +11,11 @@ import java.util.Locale;
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 
 public class SortingManager {
-    private static final LinkedList<Sort> enabledSorting = new LinkedList<>();
+    private static volatile List<Sort> enabledSorting = List.of();
 
     public static void reload() {
-        enabledSorting.clear();
-
         LinkedList<Sort> sorts = new LinkedList<>();
+        LinkedList<Sort> loadedSorting = new LinkedList<>();
         Sort def = null;
         for (String raw : CONFIG.getSection("sorting").getRoutesAsStrings(false)) {
             Section section = CONFIG.getSection("sorting." + raw);
@@ -39,17 +38,18 @@ public class SortingManager {
         for (Iterator<Sort> it = sorts.iterator(); it.hasNext(); ) {
             Sort sort = it.next();
             if (go) {
-                enabledSorting.add(sort);
+                loadedSorting.add(sort);
                 it.remove();
                 continue;
             }
             if (sort != def) continue;
             go = true;
-            enabledSorting.add(sort);
+            loadedSorting.add(sort);
             it.remove();
 
         }
-        enabledSorting.addAll(sorts);
+        loadedSorting.addAll(sorts);
+        enabledSorting = List.copyOf(loadedSorting);
     }
 
     public static List<Sort> getEnabledSorting() {

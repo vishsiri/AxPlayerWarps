@@ -49,6 +49,8 @@ teleport:
     - " "
     - "&#33EEBBCost of teleporting: &#BBFFDD%price%"
     - "&#33EEBBAccess: &#BBFFDD%access%"
+    - "&#FFDD88Warning: %warning_zone_lore%"
+    - "&#FFDD88Reason: &#FFAAAA%warning_reason%"
     - " "
     - "&#33EEBB&lLeft Click &#DDDDDD» &#BBFFDDTeleport"
   actions:

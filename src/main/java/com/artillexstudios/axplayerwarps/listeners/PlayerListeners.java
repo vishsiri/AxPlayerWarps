@@ -1,6 +1,7 @@
 package com.artillexstudios.axplayerwarps.listeners;
 
 import com.artillexstudios.axplayerwarps.user.Users;
+import com.artillexstudios.axplayerwarps.warps.WarpQueue;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,6 +23,7 @@ public class PlayerListeners implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        WarpQueue.cancel(event.getPlayer());
         Users.getPlayers().remove(event.getPlayer());
     }
 }

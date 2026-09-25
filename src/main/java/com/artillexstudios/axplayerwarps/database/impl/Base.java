@@ -8,6 +8,7 @@ import com.artillexstudios.axplayerwarps.enums.Access;
 import com.artillexstudios.axplayerwarps.enums.AccessList;
 import com.artillexstudios.axplayerwarps.hooks.HookManager;
 import com.artillexstudios.axplayerwarps.hooks.currency.CurrencyHook;
+import com.artillexstudios.axplayerwarps.hooks.currency.UnavailableCurrencyHook;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.utils.ThreadUtils;
@@ -93,6 +94,8 @@ public class Base implements Database {
                     price DOUBLE NOT NULL DEFAULT '0',
                     earned_money DOUBLE NOT NULL DEFAULT '0',
                     access TINYINT NOT NULL DEFAULT '0',
+                    warning_zone SMALLINT NOT NULL DEFAULT '0',
+                    warning_reason TEXT DEFAULT null,
                 	PRIMARY KEY (id)
                 );
         """);
@@ -165,6 +168,22 @@ public class Base implements Database {
                 	PRIMARY KEY (id)
                 );
         """);
+
+        addMissingWarpColumns();
+    }
+
+    private void addMissingWarpColumns() {
+        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement("SELECT warning_zone FROM axplayerwarps_warps LIMIT 1")) {
+            stmt.executeQuery();
+        } catch (SQLException ignored) {
+            execute("ALTER TABLE axplayerwarps_warps ADD warning_zone SMALLINT NOT NULL DEFAULT '0'");
+        }
+
+        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement("SELECT warning_reason FROM axplayerwarps_warps LIMIT 1")) {
+            stmt.executeQuery();
+        } catch (SQLException ignored) {
+            execute("ALTER TABLE axplayerwarps_warps ADD warning_reason TEXT DEFAULT null");
+        }
     }
 
     @Override
@@ -416,7 +435,11 @@ public class Base implements Database {
                 id)
         ) {
             try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) return HookManager.getCurrencyHook(rs.getString(1));
+                if (rs.next()) {
+                    String currencyName = rs.getString(1);
+                    CurrencyHook hook = HookManager.getCurrencyHook(currencyName);
+                    return hook == null ? new UnavailableCurrencyHook(currencyName) : hook;
+                }
             }
         } catch (SQLException ex) {
             ex.printStackTrace();
@@ -499,7 +522,9 @@ public class Base implements Database {
                 currency_id = ?,
                 price = ?,
                 earned_money = ?,
-                access = ?
+                access = ?,
+                warning_zone = ?,
+                warning_reason = ?
                 WHERE id = ?
                 """,
                 getPlayerId(warp.getOwner()),
@@ -517,6 +542,8 @@ public class Base implements Database {
                 warp.getTeleportPrice(),
                 warp.getEarnedMoney(),
                 warp.getAccess().ordinal(),
+                warp.isWarningZone() ? 1 : 0,
+                warp.getRealWarningReason(),
                 warp.getId()
         );
     }
@@ -931,7 +958,9 @@ public class Base implements Database {
                             currencyHook,
                             rs.getDouble("price"),
                             rs.getDouble("earned_money"),
-                            material
+                            material,
+                            rs.getBoolean("warning_zone"),
+                            rs.getString("warning_reason")
                     );
 
                     WarpManager.getWarps().add(warp);

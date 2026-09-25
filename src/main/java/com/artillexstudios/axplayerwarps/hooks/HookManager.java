@@ -28,14 +28,15 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CURRENCIES;
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.HOOKS;
 
 public class HookManager {
-    private static final ArrayList<CurrencyHook> currency = new ArrayList<>();
+    private static final CopyOnWriteArrayList<CurrencyHook> currency = new CopyOnWriteArrayList<>();
 
     public static void setupHooks() {
         IntegrationSetup.builder()
@@ -170,7 +171,7 @@ public class HookManager {
     }
 
     @NotNull
-    public static ArrayList<CurrencyHook> getCurrency() {
+    public static List<CurrencyHook> getCurrency() {
         return currency;
     }
 

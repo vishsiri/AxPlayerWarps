@@ -189,6 +189,33 @@ public class WarpPlaceholders {
             return LANG.getString("access." + warp.getAccess().name().toLowerCase());
         });
 
+        registerWarp("warning_zone", handler -> {
+            Warp warp = getWarp(handler);
+            if (warp == null) return empty;
+            if (warp.isWarningZone()) {
+                return LANG.getString("warning-zone.enabled");
+            }
+            if (warp.isAutoWarningZone()) {
+                return LANG.getString("warning-zone.auto-pvp");
+            }
+            return LANG.getString("warning-zone.disabled");
+        });
+
+        registerWarp("warning_zone_lore", handler -> {
+            Warp warp = getWarp(handler);
+            if (warp == null) return empty;
+            return warp.isEffectiveWarningZone() ? LANG.getString("warning-zone.lore-enabled") : LANG.getString("warning-zone.lore-disabled");
+        });
+
+        registerWarp("warning_reason", handler -> {
+            Warp warp = getWarp(handler);
+            if (warp == null) return empty;
+            if (!warp.isEffectiveWarningZone() && warp.getRealWarningReason() == null) {
+                return LANG.getString("warning-zone.reason-none");
+            }
+            return warp.getWarningReason();
+        });
+
         registerWarp("earned_money", handler -> {
             Warp warp = getWarp(handler);
             if (warp == null) return empty;

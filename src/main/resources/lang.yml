@@ -28,6 +28,32 @@ access:
   whitelisted: "&#EEEE00Whitelisted"
   public: "&#00EE00Public"
 
+warning-zone:
+  enabled: "&#FF4444Dangerous"
+  auto-pvp: "&#FF8844Auto: PvP Enabled"
+  disabled: "&#55FF88Safe"
+  lore-enabled: "&#FF4444Warning zone: confirm before entering"
+  lore-disabled: "&#55FF88Normal warp"
+  reason-default: "Dangerous area"
+  reason-pvp: "PvP is enabled at this location"
+  reason-none: "None"
+
+dialogs:
+  confirm: "Confirm"
+  enter: "Enter"
+  cancel: "Cancel"
+  submit: "Submit"
+  teleport-warning:
+    title: "Warning Zone"
+    body:
+      0: "Warp: %warp%"
+      1: "Reason: %reason%"
+  teleport-paid:
+    title: "Paid Warp"
+    body:
+      0: "Warp: %warp%"
+      1: "Cost: %price%"
+
 placeholders:
   no-category: "---"
   free: "Free"
@@ -57,6 +83,8 @@ info:
   - " "
   - " &#33EEBBCost of teleporting: &#BBFFDD%price%"
   - " &#33EEBBAccess: &#BBFFDD%access%"
+  - " &#FFDD88Warning: %warning_zone_lore%"
+  - " &#FFDD88Reason: &#FFAAAA%warning_reason%"
   - " "
   - "&#BBFFDD===== &#33EEBB&l%name% &#BBFFDD====="
 
@@ -91,6 +119,10 @@ editor:
   update-name: "&#BBFFDDYou have changed the warp's name!"
   update-icon: "&#BBFFDDYou have changed the warp's icon!"
   remove-icon: "&#BBFFDDYou have removed the warp's icon!"
+  warning-zone-enabled: "&#FFDD88Warning zone enabled! Players will see a danger warning before teleporting."
+  warning-zone-disabled: "&#BBFFDDWarning zone disabled."
+  warning-reason-updated: "&#BBFFDDWarning reason updated."
+  warning-reason-cleared: "&#BBFFDDWarning reason cleared."
   transferred: "&#BBFFDDYou have transferred the warp's ownership to &#33EEBB%player%&#BBFFDD!"
   new-owner: "&#33EEBB%player% &#BBFFDDhas transferred the ownership of the &#33EEBB%warp% &#BBFFDDwarp to you!"
 
@@ -100,9 +132,10 @@ delete:
 teleport:
   success: "&#BBFFDDYou have successfully teleported to the &#33EEBB%warp% &#BBFFDDwarp!"
   in: "&#BBFFDDYou will be teleported in &#33EEBB%seconds% &#BBFFDDseconds! Do not move!"
+  announcement: "&#FFDD88%player% &#FFF3AAentered warning warp &#FF5555%warp% &#FFF3AAby &#FFDD88%owner% &#777777(&#FFAAAA%reason%&#777777)"
 
 confirm:
-  unsafe: "&#BBFFDDThe &#33EEBB%warp% &#BBFFDDwarp is &#FF0000&nnot safe&#BBFFDD! Warp again to confirm if you still want to teleport!"
+  unsafe: "&#BBFFDDThe &#33EEBB%warp% &#BBFFDDwarp is &#FF0000&nnot safe&#BBFFDD! Reason: &#FFAAAA%reason%&#BBFFDD. Warp again within the confirm time to enter!"
   paid: "&#BBFFDDTeleporting to the &#33EEBB%warp% &#BBFFDDwarp is going to cost &#33EEBB%price%&#BBFFDD! Warp again to confirm if you still want to teleport!"
 
 money:
@@ -128,12 +161,17 @@ errors:
   max-length: "&#FF4444The length of warp description lines can't be more than %length% characters!"
   not-enough-balance: "&#FF4444You do not have enough money to teleport to this warp!"
   create-not-enough-currency: "&#FF4444You need to have &#FF0000%price% &#FF4444to create a warp!"
+  create-pending: "&#FF4444A warp with this name is already being created. Please wait."
+  currency-unavailable: "&#FF4444The currency provider &#FF0000%currency% &#FF4444is currently unavailable."
+  create-failed: "&#FF4444Failed to create the warp. Any creation cost was refunded: &#FF0000%price%"
   cannot-create-here: "&#FF4444You can't create a warp here, because it is in a protected area."
   disallowed-world: "&#FF4444You can't create warps in this world."
   blacklisted: "&#FF4444You can not teleport to the &#FF0000%warp% &#FF4444warp, because you are blacklisted!"
   whitelisted: "&#FF4444You can not teleport to the &#FF0000%warp% &#FF4444warp, because it is whitelisted and you are not on the whitelist!"
   private: "&#FF4444The &#FF0000%warp% &#FF4444is currently set to private, only the owner can teleport to it!"
   invalid-world: "&#FF4444Teleport failed! This warp is in a world that does not exist anymore!"
+  teleport-failed: "&#FF4444Teleport failed. Please try again."
+  teleport-failed-refunded: "&#FF4444Teleport failed. Your payment was refunded: &#FF0000%price%"
   warp-changed: "&#FF4444Teleport failed! The warp's owner has modified the settings while you were teleporting! Please try again."
   moved: "&#FF4444You have moved, so the teleport was cancelled!"
   not-found: "&#FF4444Warp with name &#FF0000%warp% &#FF4444not found!"
@@ -166,4 +204,4 @@ commands:
 update-notifier: "&#88CCFFThere is a new version of AxPlayerWarps available! &#DDDDDD(&#FFFFFFcurrent: &#FF0000%current% &#DDDDDD| &#FFFFFFlatest: &#00FF00%latest%&#DDDDDD)"
 
 # do not change this
-version: 6
+version: 12

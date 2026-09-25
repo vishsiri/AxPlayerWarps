@@ -1,7 +1,7 @@
 name: AxPlayerWarps
 version: '${project.version}'
 main: com.artillexstudios.axplayerwarps.AxPlayerWarps
-api-version: '1.20'
+api-version: '26.2'
 folia-supported: true
 
 permissions:

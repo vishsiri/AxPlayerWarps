@@ -12,10 +12,10 @@ public class MoveListener implements Listener {
     @EventHandler
     public void onMove(PlayerMoveEvent event) {
         if (event.getTo() == null) return;
-        if (!WarpQueue.getQueue().containsKey(event.getPlayer())) return;
+        if (!WarpQueue.isQueued(event.getPlayer())) return;
         // using distanceSquared to avoid heavy Math.sqrt call
         if (event.getFrom().distanceSquared(event.getTo()) < 0.005) return;
-        WarpQueue.getQueue().remove(event.getPlayer());
+        WarpQueue.cancel(event.getPlayer());
         MESSAGEUTILS.sendLang(event.getPlayer(), "errors.moved");
     }
 }

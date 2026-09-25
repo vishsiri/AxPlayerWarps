@@ -9,6 +9,7 @@ import com.artillexstudios.axplayerwarps.hooks.currency.CurrencyHook;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.utils.FormatUtils;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
 import com.artillexstudios.axplayerwarps.utils.SimpleRegex;
 import com.artillexstudios.axplayerwarps.utils.WarpNameUtils;
 import com.artillexstudios.axplayerwarps.warps.Warp;
@@ -18,8 +19,11 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.MESSAGEUTILS;
@@ -28,6 +32,7 @@ public enum Create {
     INSTANCE;
 
     private final Cooldown<Player> cooldown = Cooldown.create();
+    private final Set<String> pendingCreations = ConcurrentHashMap.newKeySet();
     public void execute(Player sender, String warpName, @Nullable OfflinePlayer setPlayer) {
         WarpUser user = Users.get(sender);
         long limit = user.getWarpLimit();
@@ -74,39 +79,91 @@ public enum Create {
             return;
         }
 
-        double price;
-        CurrencyHook currencyHook;
+        double price = 0;
+        CurrencyHook currencyHook = null;
         if (CONFIG.getBoolean("warp-creation-cost.enabled", false)) {
             price = CONFIG.getDouble("warp-creation-cost.price", 1000);
             String currStr = CONFIG.getString("warp-creation-cost.currency", "Experience");
             currencyHook = HookManager.getCurrencyHook(currStr);
-            if (currencyHook != null) {
-                // not enough balance
+            if (currencyHook == null) {
+                MESSAGEUTILS.sendLang(sender, "errors.currency-unavailable", Map.of("%currency%", currStr));
+                return;
+            }
+            try {
                 if (currencyHook.getBalance(sender.getUniqueId()) < price) {
                     MESSAGEUTILS.sendLang(sender, "errors.create-not-enough-currency",
                             Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
                     return;
                 }
-                // confirmation
-                if (CONFIG.getBoolean("warp-creation-cost.confirm", true) && !cooldown.hasCooldown(sender)) {
-                    cooldown.addCooldown(sender, 10_000L);
-                    MESSAGEUTILS.sendLang(sender, "create.confirm",
-                            Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
-                    return;
-                }
-                currencyHook.takeBalance(sender.getUniqueId(), price);
+            } catch (Throwable error) {
+                MESSAGEUTILS.sendLang(sender, "errors.currency-unavailable", Map.of("%currency%", currStr));
+                return;
             }
-        } else {
-            currencyHook = null;
-            price = 0;
+            if (CONFIG.getBoolean("warp-creation-cost.confirm", true) && !cooldown.hasCooldown(sender)) {
+                cooldown.addCooldown(sender, 10_000L);
+                MESSAGEUTILS.sendLang(sender, "create.confirm",
+                        Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
+                return;
+            }
         }
 
+        beginCreate(sender, warpName, setPlayer, warpLocation.clone(), currencyHook, price);
+    }
+
+    private void beginCreate(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation, @Nullable CurrencyHook currencyHook, double price) {
+        String pendingKey = CONFIG.getBoolean("warp-naming.case-sensitive", false) ? warpName : warpName.toLowerCase(Locale.ROOT);
+        if (!pendingCreations.add(pendingKey)) {
+            MESSAGEUTILS.sendLang(sender, "errors.create-pending");
+            return;
+        }
+
+        if (currencyHook == null || price <= 0) {
+            persistWarp(sender, warpName, setPlayer, warpLocation, null, 0, pendingKey);
+            return;
+        }
+
+        currencyHook.takeBalanceIfEnoughAsync(sender.getUniqueId(), price).whenComplete((withdrawn, error) -> {
+            boolean scheduled = FoliaScheduler.run(sender, () -> {
+                    if (error != null || !Boolean.TRUE.equals(withdrawn)) {
+                        pendingCreations.remove(pendingKey);
+                        MESSAGEUTILS.sendLang(sender, "errors.create-not-enough-currency",
+                                Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
+                        return;
+                    }
+                    persistWarp(sender, warpName, setPlayer, warpLocation, currencyHook, price, pendingKey);
+            });
+            if (!scheduled) {
+                pendingCreations.remove(pendingKey);
+                if (Boolean.TRUE.equals(withdrawn) && currencyHook.worksOffline()) {
+                    FoliaScheduler.runGlobal(() -> currencyHook.giveBalance(sender.getUniqueId(), price));
+                }
+            }
+        });
+    }
+
+    private void persistWarp(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation,
+                             @Nullable CurrencyHook currencyHook, double price, String pendingKey) {
+        String worldName = warpLocation.getWorld().getName();
         AxPlayerWarps.getThreadedQueue().submit(() -> {
             OfflinePlayer usedPlayer = setPlayer == null ? sender : setPlayer;
             int id = AxPlayerWarps.getDatabase().createWarp(usedPlayer, warpLocation, warpName);
-            Warp warp = new Warp(id, System.currentTimeMillis(), null, warpName, warpLocation, warpLocation.getWorld().getName(), null, usedPlayer.getUniqueId(), usedPlayer.getName(), Access.PUBLIC, null, 0, 0, null);
-            MESSAGEUTILS.sendLang(sender, "create.created", Map.of("%warp%", warpName, "%price%", FormatUtils.formatCurrency(currencyHook, price)));
+            if (id < 0) {
+                pendingCreations.remove(pendingKey);
+                boolean scheduled = FoliaScheduler.run(sender, () -> {
+                    if (currencyHook != null && price > 0) {
+                        currencyHook.giveBalance(sender.getUniqueId(), price);
+                    }
+                    MESSAGEUTILS.sendLang(sender, "errors.create-failed", Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
+                });
+                if (!scheduled && currencyHook != null && price > 0 && currencyHook.worksOffline()) {
+                    FoliaScheduler.runGlobal(() -> currencyHook.giveBalance(sender.getUniqueId(), price));
+                }
+                return;
+            }
+            Warp warp = new Warp(id, System.currentTimeMillis(), null, warpName, warpLocation, worldName, null, usedPlayer.getUniqueId(), usedPlayer.getName(), Access.PUBLIC, null, 0, 0, null);
             WarpManager.getWarps().add(warp);
+            pendingCreations.remove(pendingKey);
+            FoliaScheduler.run(sender, () -> MESSAGEUTILS.sendLang(sender, "create.created", Map.of("%warp%", warpName, "%price%", FormatUtils.formatCurrency(currencyHook, price))));
         });
     }
 }

@@ -5,20 +5,19 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axguiframework.GuiFrame;
 import com.artillexstudios.axguiframework.item.AxGuiItem;
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.user.Users;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
+import com.artillexstudios.axplayerwarps.utils.WarpHeadUtils;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axguiframework.libs.gui.guis.Gui;
 import com.artillexstudios.axguiframework.libs.gui.guis.PaginatedGui;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -83,8 +82,10 @@ public class RecentsGui extends GuiFrame {
     public CompletableFuture<Void> load() {
         final CompletableFuture<Void> future = new CompletableFuture<>();
         AxPlayerWarps.getThreadedQueue().submit(() -> {
-            gui.clearPageItems();
-            for (Warp warp : AxPlayerWarps.getDatabase().getRecentWarps(player)) {
+            List<Warp> recentWarps = AxPlayerWarps.getDatabase().getRecentWarps(player);
+            FoliaScheduler.run(player, () -> {
+                gui.clearPageItems();
+                for (Warp warp : recentWarps) {
                 Material icon = warp.getIcon();
                 ItemBuilder builder = ItemBuilder.create(new ItemStack(icon));
                 builder.setName(parseText(GUI.getString("warp.name"), warp));
@@ -104,24 +105,15 @@ public class RecentsGui extends GuiFrame {
                     }
                 }
                 builder.setLore(parseText(lore, warp));
-                if (icon == Material.PLAYER_HEAD) {
-                    Player pl = Bukkit.getPlayer(warp.getOwner());
-                    if (pl != null) {
-                        ServerPlayerWrapper wrapper = ServerPlayerWrapper.wrap(pl);
-                        var textures = wrapper.textures();
-                        if (textures.texture() != null) builder.setTextureValue(textures.texture());
-                    }
-                }
-                gui.addItem(new AxGuiItem(builder.get(), event -> {
+                    ItemStack item = WarpHeadUtils.applyOwnerProfile(builder.get(), warp);
+                    gui.addItem(new AxGuiItem(item, event -> {
                     if (event.isLeftClick()) {
                         warp.teleportPlayer(player);
                     } else {
                         new RateWarpGui(player, warp).open();
                     }
-                }));
-            }
-
-            Scheduler.get().run(scheduledTask -> {
+                    }));
+                }
                 future.complete(null);
             });
         });

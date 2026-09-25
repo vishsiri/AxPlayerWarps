@@ -4,9 +4,10 @@ import com.artillexstudios.axapi.gui.AnvilInput;
 import com.artillexstudios.axapi.gui.SignInput;
 import com.artillexstudios.axapi.items.WrappedItemStack;
 import com.artillexstudios.axapi.libs.boostedyaml.block.implementation.Section;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.StringUtils;
+import com.artillexstudios.axplayerwarps.utils.DialogUtils;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -21,6 +22,15 @@ public class InputManager {
 
     public static void getInput(Player player, String route, Consumer<String> consumer) {
         Section section = INPUT.getSection(route);
+        if (section.getBoolean("dialog.enabled", INPUT.getBoolean("dialog-input.enabled", true))) {
+            String title = section.getString("dialog.title", section.getString("anvil.title", "&0Input"));
+            String label = section.getString("dialog.label", "Write a value:");
+            String initial = section.getString("dialog.initial", "");
+            int maxLength = section.getInt("dialog.max-length", 256);
+            if (DialogUtils.openTextInput(player, title, label, initial, maxLength, consumer)) {
+                return;
+            }
+        }
         switch (InputType.valueOf(section.getString("type").toUpperCase(Locale.ENGLISH))) {
             case SIGN -> openSign(player, section, consumer);
             case ANVIL -> openAnvil(player, section, consumer);
@@ -32,13 +42,13 @@ public class InputManager {
         new SignInput(player, StringUtils.formatList(section.getStringList("sign")).toArray(Component[]::new), (pl, result) -> {
             try {
                 String res = result[0];
-                Scheduler.get().run(player, task -> {
+                FoliaScheduler.run(player, () -> {
                     if (res.isBlank()) {
                         consumer.accept("");
                         return;
                     }
                     consumer.accept(res);
-                }, () -> {});
+                });
             } catch (Exception ex) {
                 ex.printStackTrace();
             }
@@ -58,13 +68,13 @@ public class InputManager {
                     ItemStack item = clickEvent.getInventory().getItem(2);
                     String res = item.getItemMeta().getDisplayName();
                     clickEvent.getInventory().clear();
-                    Scheduler.get().run(player, task -> consumer.accept(res), () -> {});
+                    FoliaScheduler.run(player, () -> consumer.accept(res));
                     ended.set(true);
                 },
                 closeEvent -> {
                     closeEvent.getInventory().clear();
                     if (ended.get()) return;
-                    Scheduler.get().run(player, task -> consumer.accept(""), () -> {});
+                    FoliaScheduler.run(player, () -> consumer.accept(""));
                 }
         ).open();
     }

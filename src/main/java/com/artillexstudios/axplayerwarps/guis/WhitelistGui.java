@@ -5,9 +5,7 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
 import com.artillexstudios.axapi.placeholders.PlaceholderHandler;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axguiframework.GuiFrame;
@@ -17,13 +15,14 @@ import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.database.impl.Base;
 import com.artillexstudios.axplayerwarps.enums.AccessList;
 import com.artillexstudios.axplayerwarps.input.InputManager;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
+import com.artillexstudios.axplayerwarps.utils.WarpHeadUtils;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axguiframework.libs.gui.guis.Gui;
 import com.artillexstudios.axguiframework.libs.gui.guis.PaginatedGui;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -75,8 +74,10 @@ public class WhitelistGui extends GuiFrame {
             if (event.isRightClick() && event.isShiftClick()) {
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     AxPlayerWarps.getDatabase().clearList(warp, al);
-                    MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".clear");
-                    open();
+                    FoliaScheduler.run(player, () -> {
+                        MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".clear");
+                        open();
+                    });
                 });
                 return;
             }
@@ -88,13 +89,17 @@ public class WhitelistGui extends GuiFrame {
                 }
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     UUID uuid = AxPlayerWarps.getDatabase().getUUIDFromName(result);
-                    if (uuid == null) {
-                        MESSAGEUTILS.sendLang(player, "errors.player-not-found");
-                    } else {
+                    if (uuid != null) {
                         AxPlayerWarps.getDatabase().addToList(warp, al, Bukkit.getOfflinePlayer(uuid));
-                        MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".add", Map.of("%player%", result));
                     }
-                    Scheduler.get().run(() -> open());
+                    FoliaScheduler.run(player, () -> {
+                        if (uuid == null) {
+                            MESSAGEUTILS.sendLang(player, "errors.player-not-found");
+                        } else {
+                            MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".add", Map.of("%player%", result));
+                        }
+                        open();
+                    });
                 });
             });
         });
@@ -113,18 +118,10 @@ public class WhitelistGui extends GuiFrame {
 
     public CompletableFuture<Void> load() {
         final CompletableFuture<Void> future = new CompletableFuture<>();
-        AxPlayerWarps.getThreadedQueue().submit(() -> {
+        boolean scheduled = FoliaScheduler.run(player, () -> {
             gui.clearPageItems();
-            for (Base.AccessPlayer accessPlayer : warp.getAccessList(al)) {
+            for (Base.AccessPlayer accessPlayer : List.copyOf(warp.getAccessList(al))) {
                 ItemBuilder builder = ItemBuilder.create(section.getSection(al.getRoute()));
-                if (builder.get().getType() == Material.PLAYER_HEAD) {
-                    Player pl = Bukkit.getPlayer(warp.getOwner());
-                    if (pl != null) {
-                        ServerPlayerWrapper wrapper = ServerPlayerWrapper.wrap(pl);
-                        var textures = wrapper.textures();
-                        if (textures.texture() != null) builder.setTextureValue(textures.texture());
-                    }
-                }
 
                 builder.setName(PlaceholderHandler.parse(GUI.getString(al.getRoute() + ".name"), accessPlayer, player));
                 List<String> lore = new ArrayList<>(GUI.getStringList(al.getRoute() + ".lore"));
@@ -133,19 +130,23 @@ public class WhitelistGui extends GuiFrame {
                 });
                 builder.setLore(lore);
 
-                gui.addItem(new AxGuiItem(builder.get(), event -> {
+                var listedPlayerId = accessPlayer.player().getUniqueId();
+                var item = WarpHeadUtils.applyProfile(builder.get(), listedPlayerId, accessPlayer.name());
+                gui.addItem(new AxGuiItem(item, event -> {
                     AxPlayerWarps.getThreadedQueue().submit(() -> {
                         AxPlayerWarps.getDatabase().removeFromList(warp, al, accessPlayer.player());
-                        MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".remove", Map.of("%player%", accessPlayer.name()));
-                        open();
+                        FoliaScheduler.run(player, () -> {
+                            MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".remove", Map.of("%player%", accessPlayer.name()));
+                            open();
+                        });
                     });
                 }));
             }
-
-            Scheduler.get().run(scheduledTask -> {
-                future.complete(null);
-            });
+            future.complete(null);
         });
+        if (!scheduled) {
+            future.cancel(false);
+        }
 
         return future;
     }

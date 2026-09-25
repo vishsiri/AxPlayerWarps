@@ -5,18 +5,22 @@ import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 
 public class CategoryManager {
-    private static final LinkedHashMap<String, Category> categories = new LinkedHashMap<>();
+    private static volatile Map<String, Category> categories = Map.of();
 
     public static void reload() {
-        categories.clear();
-
         AxPlayerWarps.getThreadedQueue().submit(() -> {
-            if (CONFIG.getSection("categories") == null) return;
+            if (CONFIG.getSection("categories") == null) {
+                categories = Map.of();
+                return;
+            }
+            LinkedHashMap<String, Category> loadedCategories = new LinkedHashMap<>();
             for (String raw : CONFIG.getSection("categories").getRoutesAsStrings(false)) {
                 Section section = CONFIG.getSection("categories." + raw);
 
@@ -24,8 +28,10 @@ public class CategoryManager {
                 int id = AxPlayerWarps.getDatabase().getCategoryId(raw);
 
                 Category category = new Category(id, raw, name, section);
-                categories.put(raw, category);
+                loadedCategories.put(raw, category);
             }
+
+            categories = Collections.unmodifiableMap(loadedCategories);
 
             for (Warp warp : WarpManager.getWarps()) {
                 Category curr = warp.getCategory();
@@ -36,7 +42,7 @@ public class CategoryManager {
         });
     }
 
-    public static LinkedHashMap<String, Category> getCategories() {
+    public static Map<String, Category> getCategories() {
         return categories;
     }
 }

@@ -9,7 +9,8 @@
     <name>AxPlayerWarps</name>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
+        <paper.version>26.2.build.126-stable</paper.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -21,8 +22,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.15.0</version>
                 <configuration>
-                    <source>21</source>
-                    <target>21</target>
+                    <release>${java.version}</release>
                     <compilerArgs>
                         <arg>-parameters</arg>
                     </compilerArgs>
@@ -66,6 +66,10 @@
                                     <shadedPattern>com.artillexstudios.axplayerwarps.libs.axintegrations</shadedPattern>
                                 </relocation>
                                 <relocation>
+                                    <pattern>io.github.projectunified.unidialog</pattern>
+                                    <shadedPattern>com.artillexstudios.axplayerwarps.libs.unidialog</shadedPattern>
+                                </relocation>
+                                <relocation>
                                     <pattern>com.mysql</pattern>
                                     <shadedPattern>com.artillexstudios.axplayerwarps.libs.mysql</shadedPattern>
                                 </relocation>
@@ -77,6 +81,11 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
             </plugin>
         </plugins>
         <resources>
@@ -91,6 +100,10 @@
         <repository>
             <id>Artillex-Studios</id>
             <url>https://repo.artillex-studios.com/releases/</url>
+        </repository>
+        <repository>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
         <repository>
             <id>spigotmc-repo</id>
@@ -109,6 +122,10 @@
             <url>https://repo.extendedclip.com/content/repositories/placeholderapi/</url>
         </repository>
         <repository>
+            <id>mojang</id>
+            <url>https://libraries.minecraft.net/</url>
+        </repository>
+        <repository>
             <id>techscode</id>
             <url>https://repo.techscode.com/repository/maven-releases/</url>
         </repository>
@@ -124,10 +141,22 @@
 
     <dependencies>
         <dependency>
-            <groupId>org.spigotmc</groupId>
-            <artifactId>spigot-api</artifactId>
-            <version>1.20.2-R0.1-SNAPSHOT</version>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.12.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.papermc.paper</groupId>
+            <artifactId>paper-api</artifactId>
+            <version>${paper.version}</version>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.github.projectunified</groupId>
+            <artifactId>uni-dialog-paper</artifactId>
+            <version>1.5.0</version>
+            <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.artillexstudios.axapi</groupId>
@@ -280,6 +309,12 @@
             <groupId>com.github.Emibergo02</groupId>
             <artifactId>RedisEconomy</artifactId>
             <version>4.3.9</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+            <version>6.3.2.RELEASE</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

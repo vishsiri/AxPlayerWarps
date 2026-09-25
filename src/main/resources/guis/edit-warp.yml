@@ -1,17 +1,10 @@
 # DOCUMENTATION: https://docs.artillex-studios.com/axplayerwarps.html
 # ITEM BUILDER: https://docs.artillex-studios.com/item-builder.html
 
-title: "&0&lAxPWarps > &8Editing %warp%"
-# a gui can have 1-6 rows
+title: "&0&lAxPWarps > &8Settings: %warp%"
 rows: 5
-# should the gui auto update?
-# in ticks, 20 ticks = 1 second
-# set to -1 to disable auto updater
 auto-update-ticks: -1
 
-# ----- ITEMS -----
-
-# you can add as many decorations as you wish
 filler:
   name: " "
   slot:
@@ -23,192 +16,205 @@ filler:
 
 delete:
   slot: 0
-  name: "&#EE0000&lᴅᴇʟᴇᴛᴇ ᴡᴀʀᴘ"
+  name: "&#EE0000&lDelete Warp"
   type: TNT
   lore:
     - " "
-    - " &fClick here to remove the warp!"
-    - " &#FFAAAAThis is irreversible!"
+    - " &fRemove this warp permanently."
+    - " &#FFAAAAThis cannot be undone."
     - " "
-    - "&#EE0000&lShift + Right Click &#DDDDDD» &#FFAAAADelete Warp"
+    - "&#EE0000&lShift + Right Click &#DDDDDD>> &#FFAAAADelete Warp"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 name-icon:
   slot: 4
-  # this font is called 'small caps'
-  name: "&#33EEBB&lɴᴀᴍᴇ & ɪᴄᴏɴ"
+  name: "&#33EEBB&lName & Icon"
   type: ANVIL
   lore:
     - " "
     - "&#33EEBBCurrent name:"
-    - "&#444444❙ &#BBFFDD%name%"
-    - "&#AAAAAAIf you rename a warp, other players"
-    - "&#AAAAAAwill be able to take the old name!"
+    - " &#444444> &#BBFFDD%name%"
+    - "&#AAAAAAChanging the name frees the old name"
+    - "&#AAAAAAfor other players to use."
     - " "
     - "&#33EEBBCurrent icon:"
-    - "&#444444❙ &#BBFFDD%icon%"
-    - "&#AAAAAAYou can change the icon by clicking on"
-    - "&#AAAAAAan item in your bottom inventory!"
+    - " &#444444> &#BBFFDD%icon%"
+    - "&#AAAAAAClick an item in your inventory"
+    - "&#AAAAAAto use it as the icon."
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDRename Warp"
-    - "&#33EEBB&lClick On Item &#DDDDDD» &#BBFFDDChange Icon"
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDReset Icon"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDRename Warp"
+    - "&#33EEBB&lInventory Item &#DDDDDD>> &#BBFFDDChange Icon"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDReset Icon"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 back:
   slot: 8
-  name: "&#33EEBB&lʙᴀᴄᴋ"
+  name: "&#33EEBB&lBack"
   type: BARRIER
   lore:
     - " "
-    - " &fClick here to go back"
-    - " &fto the previous menu!"
+    - " &fReturn to the previous menu."
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDBack to the Main Menu"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDBack"
   actions:
     - "[BACK]"
     - "[SOUND] ui.button.click|1|1"
 
 description:
   slot: 20
-  name: "&#33EEBB&lᴅᴇsᴄʀɪᴘᴛɪᴏɴ"
+  name: "&#33EEBB&lDescription"
   type: PAPER
   lore:
     - " "
     - "&#33EEBBCurrent description:"
-    - " &#444444❙ &f%description%"
+    - " &#444444> &f%description%"
     - " "
-    - "&#33EEBB&lLeft Click &#DDDDDD» &#BBFFDDAdd Line"
-    - "&#33EEBB&lRight Click &#DDDDDD» &#BBFFDDRemove Last Line"
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDClear Lines"
+    - "&#33EEBB&lLeft Click &#DDDDDD>> &#BBFFDDAdd Line"
+    - "&#33EEBB&lRight Click &#DDDDDD>> &#BBFFDDRemove Last Line"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDClear Lines"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 category:
   slot: 21
-  name: "&#33EEBB&lᴄᴀᴛᴇɢᴏʀʏ"
+  name: "&#33EEBB&lCategory"
   type: HOPPER
   lore:
     - " "
     - "&#33EEBBCurrent category:"
-    - " &#444444❙ &#BBFFDD%category%"
+    - " &#444444> &#BBFFDD%category%"
     - " "
-    - "&#33EEBB&lLeft Click &#DDDDDD» &#BBFFDDPrevious Category"
-    - "&#33EEBB&lRight Click &#DDDDDD» &#BBFFDDNext Category"
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDUnset Category"
+    - "&#33EEBB&lLeft Click &#DDDDDD>> &#BBFFDDNext Category"
+    - "&#33EEBB&lRight Click &#DDDDDD>> &#BBFFDDPrevious Category"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDUnset Category"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 location:
   slot: 22
-  name: "&#33EEBB&lʟᴏᴄᴀᴛɪᴏɴ"
+  name: "&#33EEBB&lLocation"
   type: ENDER_PEARL
   lore:
     - " "
     - "&#33EEBBTeleport location:"
-    - " &#444444❙ &#BBFFDD%world%, %x%, %y%, %z%"
+    - " &#444444> &#BBFFDD%world%, %x%, %y%, %z%"
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDUpdate Location"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDSet To Your Location"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 access:
   slot: 23
-  name: "&#33EEBB&lᴀᴄᴄᴇss"
+  name: "&#33EEBB&lAccess"
   type: TRIPWIRE_HOOK
   lore:
     - " "
-    - "&#33EEBBCurrent status:"
-    - " &#444444❙ &#BBFFDD%access%"
+    - "&#33EEBBCurrent access:"
+    - " &#444444> &#BBFFDD%access%"
     - " "
-    - "&#33EEBB&lLeft Click &#DDDDDD» &#BBFFDDPrevious Status"
-    - "&#33EEBB&lRight Click &#DDDDDD» &#BBFFDDNext Status"
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDReset Access"
+    - "&#33EEBB&lLeft Click &#DDDDDD>> &#BBFFDDNext Access"
+    - "&#33EEBB&lRight Click &#DDDDDD>> &#BBFFDDPrevious Access"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDReset Access"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 price:
   slot: 24
-  name: "&#33EEBB&lᴛᴇʟᴇᴘᴏʀᴛ ᴘʀɪᴄᴇ"
+  name: "&#33EEBB&lTeleport Price"
   type: GOLD_NUGGET
   lore:
     - " "
     - "&#33EEBBCurrent price:"
-    - " &#444444❙ &#BBFFDD%price-full%"
+    - " &#444444> &#BBFFDD%price-full%"
     - " "
-    - "&#33EEBB&lLeft Click &#DDDDDD» &#BBFFDDPrevious Currency"
-    - "&#33EEBB&lRight Click &#DDDDDD» &#BBFFDDNext Currency"
-    - "&#33EEBB&lShift + Left Click &#DDDDDD» &#BBFFDDChange Price"
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDMake Free"
+    - "&#33EEBB&lLeft Click &#DDDDDD>> &#BBFFDDNext Currency"
+    - "&#33EEBB&lRight Click &#DDDDDD>> &#BBFFDDPrevious Currency"
+    - "&#33EEBB&lShift + Left Click &#DDDDDD>> &#BBFFDDChange Price"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDMake Free"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 transfer:
   slot: 36
-  name: "&#33EEBB&lᴛʀᴀɴsғᴇʀ ᴏᴡɴᴇʀsʜɪᴘ"
+  name: "&#33EEBB&lTransfer Ownership"
   type: DIAMOND
   lore:
     - " "
     - "&#33EEBBCurrent owner:"
-    - " &#444444❙ &#BBFFDD%owner%"
+    - " &#444444> &#BBFFDD%owner%"
     - " "
-    - "&#33EEBBThis is irreversible!"
+    - "&#FFAAAAThis cannot be undone."
     - " "
-    - "&#33EEBB&lShift + Right Click &#DDDDDD» &#BBFFDDTransfer"
+    - "&#33EEBB&lShift + Right Click &#DDDDDD>> &#BBFFDDTransfer"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 whitelist:
   slot: 39
-  name: "&#33EEBB&lᴡʜɪᴛᴇʟɪsᴛ"
+  name: "&#33EEBB&lWhitelist"
   type: WHITE_CANDLE
   lore:
-    - "&#AAAAAAWhitelisted players can use your warp"
-    - "&#AAAAAAwhen it is set to the whitelisted access mode!"
+    - "&#AAAAAAWhitelisted players can use this warp"
+    - "&#AAAAAAwhen access is set to Whitelisted."
     - " "
-    - " &fThere are currently"
-    - " &#BBFFDD%whitelisted% &fwhitelisted players!"
+    - " &fPlayers listed: &#BBFFDD%whitelisted%"
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDEdit Whitelist"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDEdit Whitelist"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+warning-zone:
+  slot: 40
+  name: "&#FF4444&lWarning Zone"
+  type: REDSTONE_TORCH
+  lore:
+    - " "
+    - "&#FFDD88Current status:"
+    - " &#444444> %warning_zone%"
+    - "&#FFDD88Reason:"
+    - " &#444444> &#FFAAAA%warning_reason%"
+    - " "
+    - "&#AAAAAAUse this for PvP, traps, risky farms,"
+    - "&#AAAAAAor any warp where players should be warned."
+    - "&#AAAAAAWorldGuard PvP regions and PvP worlds"
+    - "&#AAAAAAare warned automatically when enabled."
+    - " "
+    - "&#FF4444Effect:"
+    - " &#444444> &#FFAAAAPlayers must confirm before teleporting."
+    - " "
+    - "&#FFDD88&lClick &#DDDDDD>> &#FFAAAAToggle Warning Zone"
+    - "&#FFDD88&lShift + Left Click &#DDDDDD>> &#FFAAAASet Reason"
+    - "&#FFDD88&lShift + Right Click &#DDDDDD>> &#FFAAAAClear Reason"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 blacklist:
   slot: 41
-  name: "&#33EEBB&lʙʟᴀᴄᴋʟɪsᴛ"
+  name: "&#33EEBB&lBlacklist"
   type: BLACK_CANDLE
   lore:
-    - "&#AAAAAABlacklisted players can"
-    - "&#AAAAAAnever use your warp!"
+    - "&#AAAAAABlacklisted players can never"
+    - "&#AAAAAAuse this warp."
     - " "
-    - " &fThere are currently"
-    - " &#BBFFDD%blacklisted% &fblacklisted players!"
+    - " &fPlayers listed: &#BBFFDD%blacklisted%"
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDEdit Blacklist"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDEdit Blacklist"
   actions:
     - "[SOUND] ui.button.click|1|1"
 
 bank:
   slot: 44
-  name: "&#33EEBB&lʙᴀɴᴋ"
+  name: "&#33EEBB&lBank"
   type: RAW_GOLD
   lore:
-    - "&#AAAAAAIf you set a teleport price,"
-    - "&#AAAAAAmoney will be stored here!"
+    - "&#AAAAAAMoney from paid teleports"
+    - "&#AAAAAAis stored here."
     - " "
     - "&#33EEBBCurrent money:"
-    - " &#444444❙ &#BBFFDD%earned_money%"
+    - " &#444444> &#BBFFDD%earned_money%"
     - " "
-    - "&#33EEBB&lClick &#DDDDDD» &#BBFFDDWithdraw Money"
+    - "&#33EEBB&lClick &#DDDDDD>> &#BBFFDDWithdraw Money"
   actions:
     - "[SOUND] ui.button.click|1|1"
-
-#decoration-example:
-#  slot: 10
-#  type: STONE
-#  name: "&eDecoration!"
-#  actions:
-#    - "[MENU] close"
-#    - "[MESSAGE] &#FF0000Message"

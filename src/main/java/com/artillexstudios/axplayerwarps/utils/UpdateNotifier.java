@@ -53,9 +53,7 @@ public class UpdateNotifier implements Listener {
             this.newest = !isOutdated(current);
 
             if (latest == null || newest) return;
-            Scheduler.get().runLaterAsync(t2 -> {
-                Bukkit.getConsoleSender().sendMessage(getMessage());
-            }, 50L);
+            FoliaScheduler.runGlobal(() -> Bukkit.getConsoleSender().sendMessage(getMessage()));
             t.cancel();
         }, 0, time);
     }
@@ -65,9 +63,7 @@ public class UpdateNotifier implements Listener {
         if (latest == null || newest) return;
         if (!onJoin) return;
         if (!event.getPlayer().hasPermission(AxPlayerWarps.getInstance().getName().toLowerCase() + ".update-notify")) return;
-        Scheduler.get().runLaterAsync(t -> {
-            event.getPlayer().sendMessage(getMessage());
-        }, 50L);
+        FoliaScheduler.runLater(event.getPlayer(), () -> event.getPlayer().sendMessage(getMessage()), 50L);
     }
 
     private String getMessage() {

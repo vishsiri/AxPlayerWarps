@@ -59,4 +59,18 @@ public class VaultHook implements CurrencyHook {
     public void takeBalance(@NotNull UUID player, double amount) {
         econ.withdrawPlayer(Bukkit.getOfflinePlayer(player), amount);
     }
+
+    @Override
+    public boolean takeBalanceIfEnough(@NotNull UUID player, double amount) {
+        if (!Double.isFinite(amount) || amount < 0) {
+            return false;
+        }
+        if (amount == 0) {
+            return true;
+        }
+        if (!econ.has(Bukkit.getOfflinePlayer(player), amount)) {
+            return false;
+        }
+        return econ.withdrawPlayer(Bukkit.getOfflinePlayer(player), amount).transactionSuccess();
+    }
 }

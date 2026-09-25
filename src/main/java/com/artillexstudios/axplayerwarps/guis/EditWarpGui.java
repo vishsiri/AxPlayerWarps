@@ -7,7 +7,6 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.NumberUtils;
 import com.artillexstudios.axapi.utils.StringUtils;
@@ -23,6 +22,7 @@ import com.artillexstudios.axplayerwarps.enums.AccessList;
 import com.artillexstudios.axplayerwarps.hooks.HookManager;
 import com.artillexstudios.axplayerwarps.hooks.currency.CurrencyHook;
 import com.artillexstudios.axplayerwarps.input.InputManager;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.utils.WarpNameUtils;
@@ -76,7 +76,7 @@ public class EditWarpGui extends GuiFrame {
             warp.setIcon(event.getCurrentItem().getType());
             AxPlayerWarps.getThreadedQueue().submit(() -> {
                 AxPlayerWarps.getDatabase().updateWarp(warp);
-                MESSAGEUTILS.sendLang(player, "editor.update-icon");
+                FoliaScheduler.run(player, () -> MESSAGEUTILS.sendLang(player, "editor.update-icon"));
             });
             open();
         });
@@ -93,7 +93,7 @@ public class EditWarpGui extends GuiFrame {
                 warp.setIcon(null);
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     AxPlayerWarps.getDatabase().updateWarp(warp);
-                    MESSAGEUTILS.sendLang(player, "editor.remove-icon");
+                    FoliaScheduler.run(player, () -> MESSAGEUTILS.sendLang(player, "editor.remove-icon"));
                 });
                 open();
                 return;
@@ -121,13 +121,14 @@ public class EditWarpGui extends GuiFrame {
                 }
 
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
-                    if (!warp.setName(result.replace(" ", "_"))) {
-                        MESSAGEUTILS.sendLang(player, "errors.name-exists");
-                    } else {
-                            AxPlayerWarps.getDatabase().updateWarp(warp);
-                            MESSAGEUTILS.sendLang(player, "editor.update-name");
+                    boolean renamed = warp.setName(result.replace(" ", "_"));
+                    if (renamed) {
+                        AxPlayerWarps.getDatabase().updateWarp(warp);
                     }
-                    Scheduler.get().run(() -> open());
+                    FoliaScheduler.run(player, () -> {
+                        MESSAGEUTILS.sendLang(player, renamed ? "editor.update-name" : "errors.name-exists");
+                        open();
+                    });
                 });
             });
         });
@@ -141,19 +142,22 @@ public class EditWarpGui extends GuiFrame {
             warp.setLocation(player.getLocation());
             AxPlayerWarps.getThreadedQueue().submit(() -> {
                 AxPlayerWarps.getDatabase().updateWarp(warp);
-                MESSAGEUTILS.sendLang(player, "editor.update-location");
+                FoliaScheduler.run(player, () -> MESSAGEUTILS.sendLang(player, "editor.update-location"));
             });
             open();
         });
 
         createItem("transfer", event -> {
             GuiActions.run(player, this, event, section.getStringList("transfer.actions"));
-            warp.setLocation(player.getLocation());
             InputManager.getInput(player, "transfer", result -> {
+                String previousOwnerName = player.getName();
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     UUID uuid = AxPlayerWarps.getDatabase().getUUIDFromName(result);
                     if (uuid == null) {
-                        MESSAGEUTILS.sendLang(player, "errors.player-not-found");
+                        FoliaScheduler.run(player, () -> {
+                            MESSAGEUTILS.sendLang(player, "errors.player-not-found");
+                            player.closeInventory();
+                        });
                     } else {
                         Player transferTo = Bukkit.getPlayer(uuid);
                         warp.setOwner(uuid);
@@ -162,13 +166,16 @@ public class EditWarpGui extends GuiFrame {
                         AxPlayerWarps.getDatabase().removeFromList(warp, AccessList.WHITELIST, pl);
                         AxPlayerWarps.getDatabase().removeFromList(warp, AccessList.BLACKLIST, pl);
 
-                        if (transferTo != null)
-                            MESSAGEUTILS.sendLang(transferTo, "editor.new-owner",
-                                    Map.of("%player%", player.getName(), "%warp%", warp.getName()));
-
-                        MESSAGEUTILS.sendLang(player, "editor.transferred", Map.of("%player%", pl.getName() == null ? "---" : pl.getName()));
+                        if (transferTo != null) {
+                            FoliaScheduler.run(transferTo, () -> MESSAGEUTILS.sendLang(transferTo, "editor.new-owner",
+                                    Map.of("%player%", previousOwnerName, "%warp%", warp.getName())));
+                        }
+                        String newOwnerName = pl.getName() == null ? "---" : pl.getName();
+                        FoliaScheduler.run(player, () -> {
+                            MESSAGEUTILS.sendLang(player, "editor.transferred", Map.of("%player%", newOwnerName));
+                            player.closeInventory();
+                        });
                     }
-                    Scheduler.get().runAt(player.getLocation(), () -> player.closeInventory());
                 });
             });
         });
@@ -220,7 +227,7 @@ public class EditWarpGui extends GuiFrame {
             GuiActions.run(player, this, event, section.getStringList("price.actions"));
             if (warp.getEarnedMoney() > 0) warp.withdrawMoney();
             CurrencyHook currency = warp.getCurrency();
-            ArrayList<CurrencyHook> currencies = HookManager.getCurrency();
+            List<CurrencyHook> currencies = HookManager.getCurrency();
             int idx = currency == null ? -1 : currencies.indexOf(currency);
             if (event.isLeftClick()) {
                 if (event.isShiftClick()) {
@@ -262,13 +269,51 @@ public class EditWarpGui extends GuiFrame {
             if (event.isShiftClick() && event.isRightClick()) {
                 GuiActions.run(player, this, event, section.getStringList("delete.actions"));
                 warp.delete();
-                Scheduler.get().runLaterAt(player.getLocation(), () -> player.closeInventory(), 1);
+                FoliaScheduler.runLater(player, player::closeInventory, 1L);
             }
         });
 
         createItem("bank", event -> {
             GuiActions.run(player, this, event, section.getStringList("bank.actions"));
             warp.withdrawMoney();
+            open();
+        });
+
+        createItem("warning-zone", event -> {
+            GuiActions.run(player, this, event, section.getStringList("warning-zone.actions"));
+            if (event.isShiftClick() && event.isLeftClick()) {
+                InputManager.getInput(player, "warning-reason", result -> {
+                    int maxLength = CONFIG.getInt("warning-zone.max-reason-length", 60);
+                    if (result.length() > maxLength) {
+                        MESSAGEUTILS.sendLang(player, "errors.max-length", Map.of("%length%", String.valueOf(maxLength)));
+                        FoliaScheduler.run(player, this::open);
+                        return;
+                    }
+                    warp.setWarningReason(result);
+                    AxPlayerWarps.getThreadedQueue().submit(() -> {
+                        AxPlayerWarps.getDatabase().updateWarp(warp);
+                        FoliaScheduler.run(player, () -> {
+                            MESSAGEUTILS.sendLang(player, "editor.warning-reason-updated");
+                            open();
+                        });
+                    });
+                });
+                return;
+            }
+            if (event.isShiftClick() && event.isRightClick()) {
+                warp.setWarningReason(null);
+                AxPlayerWarps.getThreadedQueue().submit(() -> {
+                    AxPlayerWarps.getDatabase().updateWarp(warp);
+                    FoliaScheduler.run(player, () -> MESSAGEUTILS.sendLang(player, "editor.warning-reason-cleared"));
+                });
+                open();
+                return;
+            }
+            warp.setWarningZone(!warp.isWarningZone());
+            AxPlayerWarps.getThreadedQueue().submit(() -> {
+                AxPlayerWarps.getDatabase().updateWarp(warp);
+                FoliaScheduler.run(player, () -> MESSAGEUTILS.sendLang(player, warp.isWarningZone() ? "editor.warning-zone-enabled" : "editor.warning-zone-disabled"));
+            });
             open();
         });
 
@@ -302,14 +347,14 @@ public class EditWarpGui extends GuiFrame {
                     int maxLineLength = CONFIG.getInt("warp-description.max-line-length");
                     if (result.length() > CONFIG.getInt("warp-description.max-line-length")) {
                         MESSAGEUTILS.sendLang(player, "errors.max-length", Map.of("%length%", String.valueOf(maxLineLength)));
-                        Scheduler.get().run(() -> open());
+                        FoliaScheduler.run(player, this::open);
                         return;
                     }
                     desc.add(result);
                     warp.setDescription(desc);
                     AxPlayerWarps.getThreadedQueue().submit(() -> {
                         AxPlayerWarps.getDatabase().updateWarp(warp);
-                        Scheduler.get().run(() -> open());
+                        FoliaScheduler.run(player, this::open);
                     });
                 });
                 return;

@@ -1,11 +1,13 @@
 package com.artillexstudios.axplayerwarps.world;
 
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
+import com.artillexstudios.axplayerwarps.utils.FoliaScheduler;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class WorldManager {
@@ -13,11 +15,13 @@ public class WorldManager {
 
     public static void reload() {
         worlds.clear();
-
-        AxPlayerWarps.getThreadedQueue().submit(() -> {
-            for (World world : Bukkit.getWorlds()) {
-                worlds.put(world, AxPlayerWarps.getDatabase().getWorldId(world));
-            }
+        FoliaScheduler.runGlobal(() -> {
+            List<World> loadedWorlds = List.copyOf(Bukkit.getWorlds());
+            AxPlayerWarps.getThreadedQueue().submit(() -> {
+                for (World world : loadedWorlds) {
+                    worlds.put(world, AxPlayerWarps.getDatabase().getWorldId(world));
+                }
+            });
         });
     }
 

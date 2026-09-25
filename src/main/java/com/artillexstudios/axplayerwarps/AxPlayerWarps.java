@@ -21,6 +21,7 @@ import com.artillexstudios.axplayerwarps.database.Database;
 import com.artillexstudios.axplayerwarps.database.impl.H2;
 import com.artillexstudios.axplayerwarps.database.impl.MySQL;
 import com.artillexstudios.axplayerwarps.database.impl.PostgreSQL;
+import com.artillexstudios.axplayerwarps.database.migration.H2ToMySqlMigrator;
 import com.artillexstudios.axplayerwarps.guis.BlacklistGui;
 import com.artillexstudios.axplayerwarps.guis.CategoryGui;
 import com.artillexstudios.axplayerwarps.guis.EditWarpGui;
@@ -38,6 +39,7 @@ import com.artillexstudios.axplayerwarps.listeners.PlayerListeners;
 import com.artillexstudios.axplayerwarps.listeners.WorldListeners;
 import com.artillexstudios.axplayerwarps.placeholders.WarpPlaceholders;
 import com.artillexstudios.axplayerwarps.sorting.SortingManager;
+import com.artillexstudios.axplayerwarps.utils.DialogUtils;
 import com.artillexstudios.axplayerwarps.utils.UpdateNotifier;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
 import com.artillexstudios.axplayerwarps.warps.WarpQueue;
@@ -123,6 +125,7 @@ public final class AxPlayerWarps extends AxPlugin {
         BlacklistGui.reload();
 
         WarpPlaceholders.load();
+        DialogUtils.init();
 
         switch (CONFIG.getString("database.type").toLowerCase()) {
 //            case "sqlite" -> database = new SQLite();
@@ -132,6 +135,15 @@ public final class AxPlayerWarps extends AxPlugin {
         }
 
         database.setup();
+
+        try {
+            H2ToMySqlMigrator.runIfConfigured(this, database);
+        } catch (H2ToMySqlMigrator.MigrationException exception) {
+            getLogger().log(java.util.logging.Level.SEVERE,
+                    "H2 to MySQL migration failed. AxPlayerWarps will not start with a partial database.", exception);
+            database.disable();
+            throw exception;
+        }
 
         HookManager.setupHooks();
 
@@ -160,6 +172,8 @@ public final class AxPlayerWarps extends AxPlugin {
 
     public void disable() {
         if (metrics != null) metrics.cancel();
+        WarpQueue.clear();
+        DialogUtils.disable();
         database.disable();
         AsyncUtils.stop();
     }

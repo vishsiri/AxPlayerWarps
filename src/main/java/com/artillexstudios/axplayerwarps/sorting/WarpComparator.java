@@ -1,18 +1,18 @@
 package com.artillexstudios.axplayerwarps.sorting;
 
 import com.artillexstudios.axplayerwarps.warps.Warp;
-import org.bukkit.entity.Player;
+import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 
 public class WarpComparator implements Comparator<Warp> {
     private final Sort sort;
-    private final Player player;
+    private final Location playerLocation;
 
-    public WarpComparator(Sort sort, Player player) {
+    public WarpComparator(Sort sort, Location playerLocation) {
         this.sort = sort;
-        this.player = player;
+        this.playerLocation = playerLocation;
     }
 
     @Override
@@ -45,7 +45,7 @@ public class WarpComparator implements Comparator<Warp> {
     }
 
     private double distance(Warp warp) {
-        if (!player.getWorld().equals(warp.getLocation().getWorld())) return Double.MAX_VALUE;
-        return player.getLocation().distanceSquared(warp.getLocation());
+        if (!playerLocation.getWorld().equals(warp.getLocation().getWorld())) return Double.MAX_VALUE;
+        return playerLocation.distanceSquared(warp.getLocation());
     }
 }
