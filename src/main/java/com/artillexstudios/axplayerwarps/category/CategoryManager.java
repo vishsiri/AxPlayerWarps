@@ -11,8 +11,7 @@ import java.util.Map;
 
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 
-public class CategoryManager {
-    private static volatile Map<String, Category> categories = Map.of();
+public class CategoryManager extends CategoryManagerApi {
 
     public static void reload() {
         AxPlayerWarps.getThreadedQueue().submit(() -> {
@@ -42,7 +41,8 @@ public class CategoryManager {
         });
     }
 
-    public static Map<String, Category> getCategories() {
-        return categories;
+    public static LinkedHashMap<String, Category> getCategories() {
+        // Preserve the legacy descriptor without exposing the published immutable map to mutation.
+        return new LinkedHashMap<>(categories);
     }
 }
