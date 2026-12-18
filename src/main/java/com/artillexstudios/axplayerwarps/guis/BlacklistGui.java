@@ -7,10 +7,12 @@ import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings
 import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
 import com.artillexstudios.axapi.placeholders.PlaceholderHandler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
-import com.artillexstudios.axapi.utils.StringUtils;
-import com.artillexstudios.axguiframework.GuiFrame;
+import com.artillexstudios.axguiframework.PaginatedGuiFrame;
 import com.artillexstudios.axguiframework.actions.GuiActions;
 import com.artillexstudios.axguiframework.item.AxGuiItem;
+import com.artillexstudios.axguiframework.libs.gui.guis.Gui;
+import com.artillexstudios.axguiframework.libs.gui.guis.PaginatedGui;
+import com.artillexstudios.axguiframework.replacements.Replacements;
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
 import com.artillexstudios.axplayerwarps.database.impl.Base;
 import com.artillexstudios.axplayerwarps.enums.AccessList;
@@ -20,8 +22,7 @@ import com.artillexstudios.axplayerwarps.utils.WarpHeadUtils;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
 import com.artillexstudios.axplayerwarps.warps.Warp;
-import com.artillexstudios.axguiframework.libs.gui.guis.Gui;
-import com.artillexstudios.axguiframework.libs.gui.guis.PaginatedGui;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -34,7 +35,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.MESSAGEUTILS;
 
-public class BlacklistGui extends GuiFrame {
+public class BlacklistGui extends PaginatedGuiFrame {
     private static final Config GUI = new Config(new File(AxPlayerWarps.getInstance().getDataFolder(), "guis/blacklist.yml"),
             AxPlayerWarps.getInstance().getResource("guis/blacklist.yml"),
             GeneralSettings.builder().setUseDefaults(false).build(),
@@ -43,24 +44,30 @@ public class BlacklistGui extends GuiFrame {
             UpdaterSettings.builder().build()
     );
 
-    private final PaginatedGui gui;
     private final Warp warp;
     private final WarpUser user;
-    private static final AccessList al = AccessList.BLACKLIST;
+    private static final AccessList listType = AccessList.BLACKLIST;
 
     public BlacklistGui(Player player, Warp warp) {
         super(GUI.getInt("auto-update-ticks", -1), GUI, player);
         this.user = Users.get(player);
         this.warp = warp;
-        this.gui = Gui.paginated()
-            .disableAllInteractions()
-            .title(StringUtils.format(GUI.getString("title", ""), Map.of("%warp%", warp.getName())))
-            .rows(GUI.getInt("rows", 5))
-            .pageSize(GUI.getInt("page-size", 21))
-            .create();
 
+        gui = Gui.paginated()
+                .disableAllInteractions()
+                .title(Component.empty())
+                .rows(GUI.getInt("rows", 5))
+                .pageSize(GUI.getInt("page-size", 21))
+                .create();
+
+        addReplacement(new Replacements("%page%", () -> String.valueOf(gui.getCurrentPageNum())));
+        addReplacement(new Replacements("%current_page%", () -> String.valueOf(gui.getCurrentPageNum())));
+        addReplacement(new Replacements("%max_page%", () -> String.valueOf(Math.max(1, gui.getPagesNum()))));
+        addReplacement(new Replacements("%pages%", () -> String.valueOf(Math.max(1, gui.getPagesNum()))));
+        addReplacement(new Replacements("%warp%", warp.getName()));
         addPlaceholderParameter(warp);
-        setGui(gui);
+
+        setGui(gui, () -> parseComponent(GUI.getString("title", "")));
         user.addGui(this);
     }
 
@@ -73,9 +80,9 @@ public class BlacklistGui extends GuiFrame {
             GuiActions.run(player, this, event, section.getStringList("add.actions"));
             if (event.isRightClick() && event.isShiftClick()) {
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
-                    AxPlayerWarps.getDatabase().clearList(warp, al);
+                    AxPlayerWarps.getDatabase().clearList(warp, listType);
                     FoliaScheduler.run(player, () -> {
-                        MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".clear");
+                        MESSAGEUTILS.sendLang(player, listType.name().toLowerCase() + ".clear");
                         open();
                     });
                 });
@@ -83,20 +90,20 @@ public class BlacklistGui extends GuiFrame {
             }
             InputManager.getInput(player, "add-player", result -> {
                 if (result.equalsIgnoreCase(player.getName())) {
-                    MESSAGEUTILS.sendLang(player, "errors." + al.name().toLowerCase() + "-self");
+                    MESSAGEUTILS.sendLang(player, "errors." + listType.name().toLowerCase() + "-self");
                     open();
                     return;
                 }
                 AxPlayerWarps.getThreadedQueue().submit(() -> {
                     UUID uuid = AxPlayerWarps.getDatabase().getUUIDFromName(result);
                     if (uuid != null) {
-                        AxPlayerWarps.getDatabase().addToList(warp, al, Bukkit.getOfflinePlayer(uuid));
+                        AxPlayerWarps.getDatabase().addToList(warp, listType, Bukkit.getOfflinePlayer(uuid));
                     }
                     FoliaScheduler.run(player, () -> {
                         if (uuid == null) {
                             MESSAGEUTILS.sendLang(player, "errors.player-not-found");
                         } else {
-                            MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".add", Map.of("%player%", result));
+                            MESSAGEUTILS.sendLang(player, listType.name().toLowerCase() + ".add", Map.of("%player%", result));
                         }
                         open();
                     });
@@ -120,11 +127,11 @@ public class BlacklistGui extends GuiFrame {
         CompletableFuture<Void> future = new CompletableFuture<>();
         boolean scheduled = FoliaScheduler.run(player, () -> {
             gui.clearPageItems();
-            for (Base.AccessPlayer accessPlayer : List.copyOf(warp.getAccessList(al))) {
-                ItemBuilder builder = ItemBuilder.create(section.getSection(al.getRoute()));
+            for (Base.AccessPlayer accessPlayer : List.copyOf(warp.getAccessList(listType))) {
+                ItemBuilder builder = ItemBuilder.create(section.getSection(listType.getRoute()));
 
-                builder.setName(PlaceholderHandler.parse(GUI.getString(al.getRoute() + ".name"), accessPlayer, player));
-                List<String> lore = new ArrayList<>(GUI.getStringList(al.getRoute() + ".lore"));
+                builder.setName(PlaceholderHandler.parse(GUI.getString(listType.getRoute() + ".name"), accessPlayer, player));
+                List<String> lore = new ArrayList<>(GUI.getStringList(listType.getRoute() + ".lore"));
                 lore.replaceAll(s -> {
                     return PlaceholderHandler.parse(s, accessPlayer, player);
                 });
@@ -134,9 +141,9 @@ public class BlacklistGui extends GuiFrame {
                 var item = WarpHeadUtils.applyProfile(builder.get(), listedPlayerId, accessPlayer.name());
                 gui.addItem(new AxGuiItem(item, event -> {
                     AxPlayerWarps.getThreadedQueue().submit(() -> {
-                        AxPlayerWarps.getDatabase().removeFromList(warp, al, accessPlayer.player());
+                        AxPlayerWarps.getDatabase().removeFromList(warp, listType, accessPlayer.player());
                         FoliaScheduler.run(player, () -> {
-                            MESSAGEUTILS.sendLang(player, al.name().toLowerCase() + ".remove", Map.of("%player%", accessPlayer.name()));
+                            MESSAGEUTILS.sendLang(player, listType.name().toLowerCase() + ".remove", Map.of("%player%", accessPlayer.name()));
                             open();
                         });
                     });

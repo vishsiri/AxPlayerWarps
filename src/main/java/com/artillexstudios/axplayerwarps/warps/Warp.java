@@ -4,6 +4,9 @@ import com.artillexstudios.axapi.placeholders.PlaceholderHandler;
 import com.artillexstudios.axapi.utils.Cooldown;
 import com.artillexstudios.axapi.utils.PaperUtils;
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
+import com.artillexstudios.axplayerwarps.api.events.AxPlayerWarpsDeleteEvent;
+import com.artillexstudios.axplayerwarps.api.events.AxPlayerWarpsPreTeleportEvent;
+import com.artillexstudios.axplayerwarps.api.events.AxPlayerWarpsTeleportEvent;
 import com.artillexstudios.axplayerwarps.category.Category;
 import com.artillexstudios.axplayerwarps.database.impl.Base;
 import com.artillexstudios.axplayerwarps.enums.Access;
@@ -37,7 +40,7 @@ import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.MESSAGEUTILS;
 
 public class Warp {
-    private final int id;
+    private int id;
     private UUID owner;
     private String ownerName;
     private Location location;
@@ -86,7 +89,7 @@ public class Warp {
         location.setY(location.getBlockY());
         location.setZ(location.getBlockZ());
         location.add(0.5, 0, 0.5);
-        this.id = id;
+        this.id = -1;
         this.created = created;
         this.description = description;
         this.name = name;
@@ -103,6 +106,12 @@ public class Warp {
         this.warningZone = warningZone;
         this.warningReason = warningReason;
 
+        if (id >= 0) setId(id);
+    }
+
+    public void setId(int id) {
+        if (this.id >= 0 || id < 0) throw new IllegalStateException("Warp ID already assigned or invalid");
+        this.id = id;
         AxPlayerWarps.getThreadedQueue().submit(() -> {
             favorites = AxPlayerWarps.getDatabase().getFavorites(this);
             rating = new ConcurrentHashMap<>(AxPlayerWarps.getDatabase().getAllRatings(this));
@@ -540,11 +549,16 @@ public class Warp {
     public void completeTeleportPlayer(Player player) {
         validateTeleport(player, true, bool -> {
             if (!bool) return;
-            player.closeInventory();
             boolean isOwner = player.getUniqueId().equals(owner);
-            if (!isOwner && isPaid()) {
-                CurrencyHook paymentCurrency = currency;
-                double paymentAmount = teleportPrice;
+            CurrencyHook paymentCurrency = currency;
+            boolean needsToPay = !isOwner && isPaid();
+            AxPlayerWarpsPreTeleportEvent preTeleportEvent = new AxPlayerWarpsPreTeleportEvent(player, this, needsToPay ? teleportPrice : 0);
+            Bukkit.getPluginManager().callEvent(preTeleportEvent);
+            if (preTeleportEvent.isCancelled()) return;
+            double paymentAmount = preTeleportEvent.getTeleportPrice();
+            if (!Double.isFinite(paymentAmount) || paymentAmount < 0) return;
+            player.closeInventory();
+            if (needsToPay && paymentAmount > 0) {
                 paymentCurrency.takeBalanceIfEnoughAsync(player.getUniqueId(), paymentAmount).whenComplete((withdrawn, error) -> {
                     boolean scheduled = FoliaScheduler.run(player, () -> {
                         if (error != null || !Boolean.TRUE.equals(withdrawn)) {
@@ -602,6 +616,7 @@ public class Warp {
             AxPlayerWarps.getThreadedQueue().submit(() -> AxPlayerWarps.getDatabase().updateWarp(this));
         }
 
+        Bukkit.getPluginManager().callEvent(new AxPlayerWarpsTeleportEvent(player, this, chargedAmount));
         MESSAGEUTILS.sendLang(player, "teleport.success", Map.of("%warp%", getName()));
 
         for (String m : CONFIG.getStringList("teleport-commands")) {
@@ -630,6 +645,9 @@ public class Warp {
 
     public void delete() {
         Player player = Bukkit.getPlayer(owner);
+        AxPlayerWarpsDeleteEvent event = new AxPlayerWarpsDeleteEvent(player, this);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
         CurrencyHook currencyHook = currency;
         double amount;
         synchronized (earnedMoneyLock) {

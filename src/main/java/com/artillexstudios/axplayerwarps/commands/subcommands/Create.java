@@ -3,6 +3,8 @@ package com.artillexstudios.axplayerwarps.commands.subcommands;
 import com.artillexstudios.axapi.utils.Cooldown;
 import com.artillexstudios.axintegrations.types.ProtectionIntegration;
 import com.artillexstudios.axplayerwarps.AxPlayerWarps;
+import com.artillexstudios.axplayerwarps.api.events.AxPlayerWarpsCreateEvent;
+import com.artillexstudios.axplayerwarps.api.events.AxPlayerWarpsPreCreateEvent;
 import com.artillexstudios.axplayerwarps.enums.Access;
 import com.artillexstudios.axplayerwarps.hooks.HookManager;
 import com.artillexstudios.axplayerwarps.hooks.currency.CurrencyHook;
@@ -14,6 +16,7 @@ import com.artillexstudios.axplayerwarps.utils.SimpleRegex;
 import com.artillexstudios.axplayerwarps.utils.WarpNameUtils;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -33,10 +36,14 @@ public enum Create {
 
     private final Cooldown<Player> cooldown = Cooldown.create();
     private final Set<String> pendingCreations = ConcurrentHashMap.newKeySet();
+    public void execute(Player sender, String warpName) {
+        execute(sender, warpName, null);
+    }
+
     public void execute(Player sender, String warpName, @Nullable OfflinePlayer setPlayer) {
         WarpUser user = Users.get(sender);
         long limit = user.getWarpLimit();
-        long warps = WarpManager.getWarps().stream().filter(warp -> warp.getOwner().equals(sender.getUniqueId())).count();
+        long warps = WarpManager.getWarps(sender).size();
         if (limit <= warps) {
             MESSAGEUTILS.sendLang(sender, "errors.limit-reached",
                     Map.of("%current%", "" + warps, "%limit%", "" + limit));
@@ -79,10 +86,17 @@ public enum Create {
             return;
         }
 
-        double price = 0;
+        OfflinePlayer usedPlayer = setPlayer == null ? sender : setPlayer;
+        Warp draft = new Warp(-1, System.currentTimeMillis(), null, warpName, warpLocation.clone(), warpLocation.getWorld().getName(), null, usedPlayer.getUniqueId(), usedPlayer.getName(), Access.PUBLIC, null, 0, 0, null);
+        boolean creationPaid = CONFIG.getBoolean("warp-creation-cost.enabled", false);
+        double configuredPrice = creationPaid ? CONFIG.getDouble("warp-creation-cost.price", 1000) : 0;
+        AxPlayerWarpsPreCreateEvent event = new AxPlayerWarpsPreCreateEvent(sender, draft, configuredPrice);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+        double price = creationPaid ? event.getCreationPrice() : 0;
+        if (!Double.isFinite(price) || price < 0) return;
         CurrencyHook currencyHook = null;
-        if (CONFIG.getBoolean("warp-creation-cost.enabled", false)) {
-            price = CONFIG.getDouble("warp-creation-cost.price", 1000);
+        if (creationPaid) {
             String currStr = CONFIG.getString("warp-creation-cost.currency", "Experience");
             currencyHook = HookManager.getCurrencyHook(currStr);
             if (currencyHook == null) {
@@ -107,10 +121,10 @@ public enum Create {
             }
         }
 
-        beginCreate(sender, warpName, setPlayer, warpLocation.clone(), currencyHook, price);
+        beginCreate(sender, warpName, setPlayer, warpLocation.clone(), draft, currencyHook, price);
     }
 
-    private void beginCreate(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation, @Nullable CurrencyHook currencyHook, double price) {
+    private void beginCreate(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation, Warp draft, @Nullable CurrencyHook currencyHook, double price) {
         String pendingKey = CONFIG.getBoolean("warp-naming.case-sensitive", false) ? warpName : warpName.toLowerCase(Locale.ROOT);
         if (!pendingCreations.add(pendingKey)) {
             MESSAGEUTILS.sendLang(sender, "errors.create-pending");
@@ -118,7 +132,7 @@ public enum Create {
         }
 
         if (currencyHook == null || price <= 0) {
-            persistWarp(sender, warpName, setPlayer, warpLocation, null, 0, pendingKey);
+            persistWarp(sender, warpName, setPlayer, warpLocation, draft, null, 0, pendingKey);
             return;
         }
 
@@ -130,7 +144,7 @@ public enum Create {
                                 Map.of("%price%", FormatUtils.formatCurrency(currencyHook, price)));
                         return;
                     }
-                    persistWarp(sender, warpName, setPlayer, warpLocation, currencyHook, price, pendingKey);
+                    persistWarp(sender, warpName, setPlayer, warpLocation, draft, currencyHook, price, pendingKey);
             });
             if (!scheduled) {
                 pendingCreations.remove(pendingKey);
@@ -141,9 +155,8 @@ public enum Create {
         });
     }
 
-    private void persistWarp(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation,
+    private void persistWarp(Player sender, String warpName, @Nullable OfflinePlayer setPlayer, Location warpLocation, Warp draft,
                              @Nullable CurrencyHook currencyHook, double price, String pendingKey) {
-        String worldName = warpLocation.getWorld().getName();
         AxPlayerWarps.getThreadedQueue().submit(() -> {
             OfflinePlayer usedPlayer = setPlayer == null ? sender : setPlayer;
             int id = AxPlayerWarps.getDatabase().createWarp(usedPlayer, warpLocation, warpName);
@@ -160,10 +173,13 @@ public enum Create {
                 }
                 return;
             }
-            Warp warp = new Warp(id, System.currentTimeMillis(), null, warpName, warpLocation, worldName, null, usedPlayer.getUniqueId(), usedPlayer.getName(), Access.PUBLIC, null, 0, 0, null);
-            WarpManager.getWarps().add(warp);
+            draft.setId(id);
+            WarpManager.getWarps().add(draft);
             pendingCreations.remove(pendingKey);
-            FoliaScheduler.run(sender, () -> MESSAGEUTILS.sendLang(sender, "create.created", Map.of("%warp%", warpName, "%price%", FormatUtils.formatCurrency(currencyHook, price))));
+            FoliaScheduler.run(sender, () -> {
+                Bukkit.getPluginManager().callEvent(new AxPlayerWarpsCreateEvent(sender, draft, price));
+                MESSAGEUTILS.sendLang(sender, "create.created", Map.of("%warp%", warpName, "%price%", FormatUtils.formatCurrency(currencyHook, price)));
+            });
         });
     }
 }
