@@ -2,6 +2,19 @@
 
 **Support:** https://dc.artillex-studios.com/
 
+### Build
+
+Use `mvn clean package` with Java 25. The fork targets AxAPI
+`2.3.0-DEV-NEW-VERSION-5`, matching upstream AxPlayerWarps 1.20.0.
+
+If the Artillex Maven repository cannot deliver that AxAPI JAR, run
+`python scripts/build-with-upstream-axapi.py` with Maven and Java on `PATH`.
+The fallback verifies the official 1.20.0 GitHub release SHA-256, recovers its
+embedded AxAPI and Lamp libraries under a distinct local Maven version, builds
+and tests the fork, and verifies that the final JAR's recovered library entries
+are byte-identical to the official release. The project's default AxAPI
+dependency remains the original upstream Maven coordinate.
+
 ### Fork collection API compatibility
 
 `WarpManager.getWarps()` supports callers compiled against both the legacy
